@@ -178,7 +178,20 @@ def pick_best(candidates):
     return valid[0]
 
 
+def list_candidates(candidates):
+    """Print the shortlist with scores and gate validity, for review."""
+    for i, c in enumerate(candidates, 1):
+        mark = "OK " if is_valid(c["text"]) else "GATE-FAIL"
+        print(f"{i:2d}. [{mark}] {c['score']:3.1f}/10 "
+              f"({len(c['text'])} chars) {c['text']}")
+        print(f"     {c['note']}")
+
+
 def main():
+    if "--list" in sys.argv[1:]:
+        list_candidates(CANDIDATES)
+        return 0
+
     chosen = pick_best(CANDIDATES)
     text = chosen["text"]
 
@@ -187,6 +200,13 @@ def main():
     out_path = os.path.join(out_dir, "entry.txt")
     with open(out_path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
+
+    # Round-trip check: what the grader will read must be exactly the
+    # line we picked, byte for byte, with no trailing newline added.
+    with open(out_path, "rb") as f:
+        written = f.read()
+    if written != text.encode("utf-8"):
+        raise ValueError("entry.txt does not match the chosen line")
 
     print(text)
     print(
